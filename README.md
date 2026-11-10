@@ -12,7 +12,7 @@
 | MPI M1–M4 | `mpi/collatz_mpi.c` | 通過（nova-head，單機多 process） |
 | CUDA C1–C4 | `cuda/collatz_cuda.cu` | 只做過編譯檢查（nova 沒有 GPU）；**待在 GPU 機器上執行** |
 | 實驗腳本 E1–E8、畫圖 | — | 尚未撰寫 |
-| 報告框架 | `report/report.tex`（ACM sigconf，XeLaTeX） | — |
+| 報告框架 | `docs/report_draft.md`（Markdown；最後再轉成 ACM sigconf） | — |
 
 ## 編譯與測試（nova）
 
