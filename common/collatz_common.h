@@ -252,15 +252,23 @@ static inline uint32_t cz_steps(const cz_ctx *c, uint64_t s, cz_memo_stats *st)
 {
     uint64_t n = s;
     uint32_t steps = 0;
+    /* 先把設定讀進區域變數、統計也先記在區域變數，最後才寫回 *st。
+     * 若在迴圈裡直接寫 st->lookups++，編譯器無法確定 st 不會指到 c 的欄位，每一步都得重新從記憶體讀 c->M 等設定；
+     * 而且各個呼叫點（serial、block、cyclic、dynamic）被 inline 後產生的機器碼會不一樣，
+     * 實測同一個演算法在不同呼叫點差了 27%（見 docs/design_decisions.md §11）。 */
+    const uint16_t *memo = c->memo;
+    const uint64_t M = c->M;
+    const int below_only = c->below_only, merge = c->merge, ctz = c->ctz, kbits = c->kbits;
+    uint64_t lookups = 0, hits = 0;
     while (n != 1) {
-        if (n < c->M && (!c->below_only || n < s)) {
-            st->lookups++;
-            uint16_t v = __atomic_load_n(&c->memo[n], __ATOMIC_RELAXED);
-            if (v) { st->hits++; steps += v; break; }
+        if (n < M && (!below_only || n < s)) {
+            lookups++;
+            uint16_t v = __atomic_load_n(&memo[n], __ATOMIC_RELAXED);
+            if (v) { hits++; steps += v; break; }
         }
-        if (c->kbits && (n >> c->kbits)) {
+        if (kbits && (n >> kbits)) {
             /* n >= 2^k：k 個 T 步內不可能到達 1（每步最多減半），可以安全地一次跳 k 步 */
-            uint64_t b = n & ((1ull << c->kbits) - 1), a = n >> c->kbits, t;
+            uint64_t b = n & ((1ull << kbits) - 1), a = n >> kbits, t;
             unsigned odd = c->kt_c[b];
 #ifndef COLLATZ_NO_OVERFLOW_CHECK
             if (__builtin_mul_overflow(a, c->pow3[odd], &t) || __builtin_add_overflow(t, c->kt_d[b], &n))
@@ -269,15 +277,15 @@ static inline uint32_t cz_steps(const cz_ctx *c, uint64_t s, cz_memo_stats *st)
             t = a * c->pow3[odd];
             n = t + c->kt_d[b];
 #endif
-            steps += (uint32_t)c->kbits + odd;
+            steps += (uint32_t)kbits + odd;
             continue;
         }
         if (n & 1) {
             CZ_CHECK(s, n);
-            if (c->merge) { n = (3 * n + 1) >> 1; steps += 2; }   /* 奇數的下一步必為偶數，合併算 2 步 */
-            else          { n = 3 * n + 1;        steps += 1; }
-        } else if (c->ctz) {
-            int z = __builtin_ctzll(n);                          /* 一次去掉 z 個 2，算 z 步 */
+            if (merge) { n = (3 * n + 1) >> 1; steps += 2; }   /* 奇數的下一步必為偶數，合併算 2 步 */
+            else       { n = 3 * n + 1;        steps += 1; }
+        } else if (ctz) {
+            int z = __builtin_ctzll(n);                        /* 一次去掉 z 個 2，算 z 步 */
             n >>= z;
             steps += (uint32_t)z;
         } else {
@@ -285,6 +293,8 @@ static inline uint32_t cz_steps(const cz_ctx *c, uint64_t s, cz_memo_stats *st)
             steps += 1;
         }
     }
+    st->lookups += lookups;
+    st->hits += hits;
     return steps;
 }
 
@@ -340,13 +350,15 @@ static inline void cz_acc_merge(cz_acc *into, const cz_acc *from)
 }
 
 /* 處理 [lo, hi)。count=0 時只建表、不計入答案（MPI／hybrid 的建表階段用） */
-static inline void cz_range(const cz_ctx *c, uint64_t lo, uint64_t hi, cz_acc *a, int count)
+static inline void cz_range(const cz_ctx *c, uint64_t lo, uint64_t hi, cz_acc *out, int count)
 {
+    cz_acc a = *out;   /* 在區域變數上累加，結束時再寫回（理由同 cz_steps） */
     for (uint64_t s = lo; s < hi; s++) {
-        uint32_t st = cz_steps(c, s, &a->st);
+        uint32_t st = cz_steps(c, s, &a.st);
         cz_memo_store(c, s, st);
-        if (count) cz_acc_add(a, s, st);
+        if (count) cz_acc_add(&a, s, st);
     }
+    *out = a;
 }
 
 /* 循序建立 [1, M) 的完整記憶化表（MPI 各 rank 自建、rank 0 建後廣播、CUDA 在 CPU 端建表） */
