@@ -69,7 +69,7 @@ CSV 的 M 欄位記錄的是 `M_eff`。
 
 ## 7. 工作分配細節（Pthreads）
 
-- `block`：chunk 固定為 1，把 [1, N) 切成 T 段連續區間（等同 `[N·t/T, N·(t+1)/T)`）。
+- `block`：把 [lo, hi) 直接切成 T 段連續區間（`[lo + len·t/T, lo + len·(t+1)/T)`），不使用 chunk。
 - `cyclic`／`dynamic`：chunk 由 `-c` 指定（預設 4096）。
 - dynamic 的計數器是「區塊編號」，用 `__atomic_fetch_add(..., __ATOMIC_RELAXED)`：只需要「每個區塊恰好被拿一次」，
   這由 fetch_add 的原子性保證，不需要 acquire／release。計數器獨佔一條 cache line。
@@ -88,7 +88,7 @@ CSV 的 M 欄位記錄的是 `M_eff`。
   `MPI_Op_create(cz_best_op, commute=1)`。argmax 加上 tie-break 是可交換、可結合的，所以 commute = 1 是正確的。
 - **分散式記憶化**：`none`；`local` 每個 rank 用自己的執行緒建完整的 [1, M) 表（重複計算、零通訊）；
   `bcast` rank 0 建表後分段 `MPI_Bcast`（每段 ≤ 1 GB，因為 count 是 int）；`shared` 邊算邊填（rank 內共用）。
-- **Hybrid（M4）**：`MPI_Init_thread(MPI_THREAD_FUNNELED)`，只有主執行緒呼叫 MPI。rank 內執行緒一律用 dynamic 分配。
+- **Hybrid（M4）**：`MPI_Init_thread(MPI_THREAD_FUNNELED)`，只有主執行緒呼叫 MPI。只配合 block（每個 rank 一段連續範圍），rank 內執行緒一律用 dynamic 分配；cyclic／master-worker 都是單執行緒。這是為了讓程式保持簡單：每條路徑都是一段直白的迴圈。
   `local`／`bcast` + 執行緒 = rank 內 T4（先平行建表，之後唯讀）；`shared` + 執行緒 = rank 內 T3。
 - 錯誤處理：`MPI_ERRORS_RETURN` + `MPI_CHECK`，失敗時 `MPI_Abort`。
 
@@ -111,3 +111,38 @@ CSV 的 M 欄位記錄的是 `M_eff`。
 - N ≤ 1,000,003：`tools/gen_expected.py`，與 C 程式不共用任何程式碼的 Python 實作（大整數、直接依定義）。
   其中 N = 10⁶ 與規格 §3.2 一致。tie-break 案例：N = 56 時 54 與 55 都是 112 步，答案必須是 54。
 - N = 10⁷、10⁸、10⁹：取自規格 §3.2。10⁷ 已由本專案的 S0–S3 重現；10⁸、10⁹ 由 `FULL=1 make test` 與之後的實驗確認。
+
+## 11. 計算核心的寫法會影響所有實驗的公平性
+
+- **現象**（第一輪實驗時發現）：同一顆核心（CPU 0）、同一個演算法（T1、merge + ctz、N = 2×10⁷、單執行緒），
+  只是呼叫的地方不同，時間就不一樣：pthread block 1.95 s、cyclic 2.10 s、dynamic 2.20 s、循序版 2.47 s（差 27%）。
+- **原因**：`cz_steps` 在熱迴圈中透過指標更新統計（`st->lookups++`）。編譯器無法排除這個指標指到設定結構 `c` 的可能（aliasing），
+  每一步都要重新從記憶體讀 `c->M`、`c->merge` 等設定；而且這個函式在四個呼叫點被 inline 之後，各自產生不同的機器碼。
+- **修正**：設定先讀進 `const` 區域變數、統計先記在區域變數，迴圈結束才寫回；`cz_range` 也在區域變數上累加。
+  修正後四者為 1.86、1.94、1.88、1.95 s（差距 4% 以內），答案不變（`make test` 1,506 組通過）。
+- **處理**：第一輪已完成的實驗（E2 的部分資料）全部刪除，用修正後的程式碼重跑。
+- **剩下的差距**：block 最快，因為整段連續範圍只呼叫一次 `cz_range`；cyclic／dynamic 每一塊呼叫一次。報告中比較分配方式時會說明這 ~4% 的基準差異。
+
+## 12. 叢集限制與 MPI 啟動方式
+
+- QOS `pp_student`：每個 job 最多 10 分鐘、每人同時最多 16 顆 CPU、最多 2 個 job 在跑、最多 20 個排隊。
+  → 每組實驗切成多個 10 分鐘內的 part；`scripts/run_all.sh` 控制送出速度；MPI 最多 16 rank（2 台）。
+- partition：`big` = 只有 4 個大核（CPU 0、2、4、6）、`little` = 只有 4 個小核、`mixed -c8` = 整台 8 核。
+- 跨節點時，一般版 Open MPI 的 TCP 會選錯網卡（"accepted a TCP connection ... cannot find a corresponding process"）。
+  改用 `/opt/nova/openmpi/5.0.10-ucx` 並用 `srun --mpi=pmix` 啟動，環境變數與 hw2 跨節點時相同（`scripts/mpi_env.sh`）。
+- rank 綁核：單台用 `--cpu-bind=map_cpu:0,2,4,6,1,3,5,7`（先大核）；兩台 4×4 用 `mask_cpu:0x0f,0xf0`（每個 rank 2 大 2 小，兩個 rank 一樣快）。
+- 每個 part 寫自己的 CSV（`results/raw/<實驗>_<part>.csv`）：計算節點透過網路檔案系統寫家目錄，多個 job 同時附加寫入同一個檔案可能交錯。
+
+## 13. 實驗規模的選擇
+
+依校準量測（`mixed -c8`）：S0 在 N = 10⁸ 要 26 s；S2 在 10⁹（M = 10⁸）要 31 s；T1 8 執行緒在 10⁹ 要 19 s。
+在「每次執行數秒到數十秒」和「每個 job 10 分鐘、6 次執行」之間取捨：
+
+| 實驗 | N | 理由 |
+|---|---|---|
+| E1 | 10⁸；M 掃描用 10⁹ | S0 在 10⁹ 要 4 分鐘以上，6 次就超過 job 限制 |
+| E2 | 10⁸ | T1 單執行緒約 10 s，8 執行緒約 2 s |
+| E3、E4 | 5×10⁸，M = 10⁸ | 記憶化要 N > M 才有意義；T1 單執行緒約 60 s，仍在限制內 |
+| E5 | strong 2×10⁸、weak 每 rank 5×10⁷、其餘 10⁹ | 單 rank 不記憶化在 2×10⁸ 約 20 s |
+
+實驗用到、但標準答案表沒有的 N（5×10⁷、2×10⁸、4×10⁸、5×10⁸、8×10⁸），由 S2 與 S3 各算一次，結果一致才加入 `tests/expected.csv`。
