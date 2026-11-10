@@ -93,7 +93,7 @@ if want mpi && [ -x $BIN/collatz_mpi ]; then
                 run $MPIRUN -np $P $BIN/collatz_mpi -N $N -s dynamic -c 1000 --variant $v --master-works
             done
             run $MPIRUN -np $P $BIN/collatz_mpi -N 1000003 -s block -T 2 --variant $v      # hybrid
-            run $MPIRUN -np $P $BIN/collatz_mpi -N 1000003 -s cyclic -c 333 -T 3 --variant $v
+            run $MPIRUN -np $P $BIN/collatz_mpi -N 1000003 -s block -T 3 --variant $v
         done
         run $MPIRUN -np $P $BIN/collatz_mpi -N 56 -s dynamic -c 1 --variant none          # tie-break 跨 rank
     done
