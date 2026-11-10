@@ -83,6 +83,7 @@ fi
 # ---------- MPI ----------
 if want mpi && [ -x $BIN/collatz_mpi ]; then
     echo "== mpi"
+    source scripts/mpi_env.sh
     MPIRUN="mpirun --oversubscribe"
     for P in 1 2 3 4; do
         for v in none local bcast shared; do

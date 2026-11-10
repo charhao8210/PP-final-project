@@ -1,9 +1,10 @@
 # make            → serial、pthread、tools（以及有 mpicc 時的 MPI）
-# make mpi        → MPI 版（nova 上先 module load mpi/openmpi/5.0.10）
+# make mpi        → MPI 版（預設用 /opt/nova/openmpi/5.0.10-ucx）
 # make cuda       → CUDA 版（CUDA_ARCH 預設 native；nova 沒有 GPU，可用 CUDA_ARCH=sm_80 只檢查編譯）
 # make test       → 正確性測試（scripts/test.sh）；FULL=1 另外跑 N=1e8
 CC        = gcc
-MPICC    ?= mpicc
+MPI_HOME ?= /opt/nova/openmpi/5.0.10-ucx
+MPICC    ?= $(MPI_HOME)/bin/mpicc   # UCX 版 Open MPI，跨節點才穩定（見 scripts/mpi_env.sh）
 CUDA_HOME ?= $(firstword $(wildcard /usr/local/cuda /srv/nova/scratch/users/pp26s116/cuda-12.6))
 NVCC      ?= $(CUDA_HOME)/bin/nvcc
 CUDA_ARCH ?= native
