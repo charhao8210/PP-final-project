@@ -1,0 +1,1 @@
+source: https://github.com/yuhc/gpu-rodinia commit 9c10d3ea16ddba2ba057cc3951a9efc4c2cc18a4

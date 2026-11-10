@@ -1,0 +1,8 @@
+*.o
+/bin/
+results/raw/
+*.nsys-rep
+*.ncu-rep
+*.sqlite
+__pycache__/
+slurm-*.out
