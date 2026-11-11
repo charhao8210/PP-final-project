@@ -1,0 +1,6 @@
+exp,config,rep,impl,variant,N,M,threads,ranks,block,grid,sched,chunk,total_s,compute_s,comm_s,setup_s,best_n,best_steps,sum_steps,memo_lookups,memo_hits,imbalance,correct
+E3,none_T1,1,pthread,none+merge+ctz,500000000,0,1,1,-1,-1,dynamic,4096,52.608354,52.608353,-1.000000,0.000001,268549803,964,98002908173,-1,-1,1.0000,OK
+E3,none_T1,2,pthread,none+merge+ctz,500000000,0,1,1,-1,-1,dynamic,4096,52.576791,52.576790,-1.000000,0.000001,268549803,964,98002908173,-1,-1,1.0000,OK
+E3,none_T1,3,pthread,none+merge+ctz,500000000,0,1,1,-1,-1,dynamic,4096,52.578002,52.578000,-1.000000,0.000002,268549803,964,98002908173,-1,-1,1.0000,OK
+E3,none_T1,4,pthread,none+merge+ctz,500000000,0,1,1,-1,-1,dynamic,4096,52.556428,52.556426,-1.000000,0.000002,268549803,964,98002908173,-1,-1,1.0000,OK
+E3,none_T1,5,pthread,none+merge+ctz,500000000,0,1,1,-1,-1,dynamic,4096,52.568725,52.568723,-1.000000,0.000002,268549803,964,98002908173,-1,-1,1.0000,OK

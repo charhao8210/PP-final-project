@@ -1,0 +1,11 @@
+exp,config,rep,impl,variant,N,M,threads,ranks,block,grid,sched,chunk,total_s,compute_s,comm_s,setup_s,best_n,best_steps,sum_steps,memo_lookups,memo_hits,imbalance,correct
+E2,little4_block,1,pthread,none+merge+ctz,100000000,0,4,1,-1,-1,block,-1,2.707108,2.707106,-1.000000,0.000002,63728127,949,17923493476,-1,-1,1.0288,OK
+E2,little4_block,2,pthread,none+merge+ctz,100000000,0,4,1,-1,-1,block,-1,2.692065,2.692064,-1.000000,0.000001,63728127,949,17923493476,-1,-1,1.0253,OK
+E2,little4_block,3,pthread,none+merge+ctz,100000000,0,4,1,-1,-1,block,-1,2.679276,2.679275,-1.000000,0.000001,63728127,949,17923493476,-1,-1,1.0213,OK
+E2,little4_block,4,pthread,none+merge+ctz,100000000,0,4,1,-1,-1,block,-1,2.685286,2.685283,-1.000000,0.000003,63728127,949,17923493476,-1,-1,1.0262,OK
+E2,little4_block,5,pthread,none+merge+ctz,100000000,0,4,1,-1,-1,block,-1,2.683952,2.683950,-1.000000,0.000002,63728127,949,17923493476,-1,-1,1.0254,OK
+E2,little4_dynamic,1,pthread,none+merge+ctz,100000000,0,4,1,-1,-1,dynamic,4096,2.637865,2.637864,-1.000000,0.000001,63728127,949,17923493476,-1,-1,1.0001,OK
+E2,little4_dynamic,2,pthread,none+merge+ctz,100000000,0,4,1,-1,-1,dynamic,4096,2.642778,2.642776,-1.000000,0.000002,63728127,949,17923493476,-1,-1,1.0000,OK
+E2,little4_dynamic,3,pthread,none+merge+ctz,100000000,0,4,1,-1,-1,dynamic,4096,2.641634,2.641632,-1.000000,0.000002,63728127,949,17923493476,-1,-1,1.0001,OK
+E2,little4_dynamic,4,pthread,none+merge+ctz,100000000,0,4,1,-1,-1,dynamic,4096,2.632726,2.632725,-1.000000,0.000001,63728127,949,17923493476,-1,-1,1.0000,OK
+E2,little4_dynamic,5,pthread,none+merge+ctz,100000000,0,4,1,-1,-1,dynamic,4096,2.641557,2.641557,-1.000000,0.000001,63728127,949,17923493476,-1,-1,1.0000,OK

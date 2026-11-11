@@ -1,0 +1,2 @@
+exp,config,rep,impl,variant,N,M,threads,ranks,block,grid,sched,chunk,total_s,compute_s,comm_s,setup_s,best_n,best_steps,sum_steps,memo_lookups,memo_hits,imbalance,correct
+E8,T3_T8,1,pthread,shared+merge+ctz,1000000000,100000000,8,1,-1,-1,dynamic,65536,4.256579,4.221877,-1.000000,0.034702,670617279,986,203234783274,1188151877,999999941,1.0002,OK

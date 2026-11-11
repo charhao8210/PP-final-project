@@ -121,13 +121,19 @@ CSV 的 M 欄位記錄的是 `M_eff`。
 - **修正**：設定先讀進 `const` 區域變數、統計先記在區域變數，迴圈結束才寫回；`cz_range` 也在區域變數上累加。
   修正後四者為 1.86、1.94、1.88、1.95 s（差距 4% 以內），答案不變（`make test` 1,506 組通過）。
 - **處理**：第一輪已完成的實驗（E2 的部分資料）全部刪除，用修正後的程式碼重跑。
-- **剩下的差距**：block 最快，因為整段連續範圍只呼叫一次 `cz_range`；cyclic／dynamic 每一塊呼叫一次。報告中比較分配方式時會說明這 ~4% 的基準差異。
+- **第二個現象**（第二輪實驗時發現）：單執行緒 cyclic 是雙峰的（10.1 s 或 12.6 s），block、dynamic 穩定。
+  綁 CPU 0 各跑 30 次（N = 10⁷）：cyclic 7/30 次慢 1.23 倍，block、dynamic 0/30；`setarch -R` 關掉 ASLR 後 cyclic 仍 7/30 → 不是位址造成的。
+- **修正**：`cz_range` 改成 `noinline`，所有呼叫點共用同一份熱迴圈機器碼 → 三者都是 0.93 s、0/30 慢。代價約 3%（block、dynamic 0.90 → 0.93 s）。
+  確切硬體原因未確認。E1–E4 的舊資料移到 `results/old_build/`，全部用新版重跑；E5 本來就在改版之後才開始執行。
 
 ## 12. 叢集限制與 MPI 啟動方式
 
 - QOS `pp_student`：每個 job 最多 10 分鐘、每人同時最多 16 顆 CPU、最多 2 個 job 在跑、最多 20 個排隊。
   → 每組實驗切成多個 10 分鐘內的 part；`scripts/run_all.sh` 控制送出速度；MPI 最多 16 rank（2 台）。
-- partition：`big` = 只有 4 個大核（CPU 0、2、4、6）、`little` = 只有 4 個小核、`mixed -c8` = 整台 8 核。
+- partition：`big` 分配 4 個大核（CPU 0、2、4、6）、`little` 分配 4 個小核、`mixed -c8` = 整台 8 核。
+  **注意**：這個限制只對 `srun` 啟動的 step 有效；`sbatch` 的批次腳本本身看得到整台 8 核（`Cpus_allowed_list: 0-7`）。
+  第一版的 E2 big／little 比較因此量到的是「4 個沒綁核的執行緒在整台機器上跑」，兩者時間一樣，已作廢；
+  現在所有實驗都自己綁核（E1 `taskset -c 0`、Pthreads `CZ_PIN`、MPI `srun --cpu-bind`）。
 - 跨節點時，一般版 Open MPI 的 TCP 會選錯網卡（"accepted a TCP connection ... cannot find a corresponding process"）。
   改用 `/opt/nova/openmpi/5.0.10-ucx` 並用 `srun --mpi=pmix` 啟動，環境變數與 hw2 跨節點時相同（`scripts/mpi_env.sh`）。
 - rank 綁核：單台用 `--cpu-bind=map_cpu:0,2,4,6,1,3,5,7`（先大核）；兩台 4×4 用 `mask_cpu:0x0f,0xf0`（每個 rank 2 大 2 小，兩個 rank 一樣快）。

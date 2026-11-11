@@ -13,6 +13,8 @@ import os
 import statistics as st
 from collections import defaultdict
 
+import numpy as np
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -42,6 +44,18 @@ def load(exp):
     if bad:
         print(f"[warn] {exp}: {bad} rows not OK were dropped")
     return runs
+
+
+def load_perf(exp):
+    """回傳 {config: {event: count}}（scripts/lib.sh 的 perfstat 產生）"""
+    P = defaultdict(dict)
+    for f in glob.glob(os.path.join(RAW, f"perf_{exp}_*.csv")):
+        for r in csv.DictReader(open(f)):
+            try:
+                P[r["config"]][r["event"]] = float(r["count"])
+            except ValueError:
+                pass
+    return P
 
 
 def stat(rows, key):
@@ -143,6 +157,16 @@ def fig_e1():
                 rows.append((k, f"{2 * v / 2**20:.0f} MB", f3(m), f3(sd), f"{int(r0['memo_hits']) / int(r0['memo_lookups']):.3f}"))
         table("E1：記憶化表大小（S2，N = 1e9）", ["M", "table size", "time (s)", "std", "hit rate"], rows)
     save(fig, "fig02_e1_serial.png")
+    P = load_perf("E1")
+    if P:
+        rows = []
+        for k in ["s0", "s0_nocheck", "s0+merge", "s0+ctz", "s0+merge+ctz", "s1", "s2", "s2_nocheck", "s3_k12"]:
+            if k in P and "branch-misses" in P[k]:
+                e = P[k]
+                rows.append((k, f"{e['instructions'] / 1e9:.1f}", f"{e['cycles'] / 1e9:.1f}", f"{e['instructions'] / e['cycles']:.2f}",
+                             f"{e['branches'] / 1e9:.1f}", f"{e['branch-misses'] / 1e6:.0f}", f"{100 * e['branch-misses'] / e['branches']:.2f}%"))
+        table("E1：perf stat 分支預測（N = 1e8，大核 CPU 0）",
+              ["version", "instructions (1e9)", "cycles (1e9)", "IPC", "branches (1e9)", "branch-misses (1e6)", "miss rate"], rows)
 
 
 # ---------------- E2：load balancing ----------------
@@ -238,6 +262,15 @@ def fig_e2():
         a.legend(fontsize=7)
     save(fig, "fig05_e2_scaling.png")
     table("E2：strong scaling（T1，N = 1e8，chunk 4096）時間（s）與加速比，threads = 1…8", ["sched", "time", "speedup"], rows)
+    P = load_perf("E2")
+    if P:
+        rows = []
+        for cfg in ["T8_block", "T8_cyclic_c4096", "T8_cyclic_c1", "T8_dynamic_c4096", "T8_dynamic_c1"]:
+            e = P.get(cfg)
+            if e:
+                rows.append((cfg, f"{e.get('instructions', 0) / 1e9:.1f}", f"{e.get('cycles', 0) / 1e9:.1f}",
+                             f"{e.get('instructions', 0) / max(e.get('cycles', 1), 1):.2f}", f"{e.get('cache-misses', 0) / 1e6:.1f}"))
+        table("E2：perf stat（T1，8 執行緒，N = 1e8）", ["config", "instructions (1e9)", "cycles (1e9)", "IPC", "cache-misses (1e6)"], rows)
     if r:
         rows = [(p, s, f3(med(R, f"{p}4_{s}")[0]), f3(med(R, f"{p}4_{s}", "imbalance")[0])) for p in ["big", "little"] for s in ["block", "dynamic"] if f"{p}4_{s}" in R]
         table(f"E2：只用 4 顆大核或 4 顆小核（T1，N = 1e8）；小核速度 = 大核的 {r:.2f} 倍", ["cores", "sched", "time (s)", "imbalance"], rows)
@@ -273,13 +306,7 @@ def fig_e3():
     table("E3：記憶化設計（N = 5e8，M = 1e8，dynamic chunk 4096），threads = 1 / 2 / 4 / 6 / 8",
           ["design", "time (s)", "speedup vs T3 (1 thread)", "hits per number"], rows)
     # perf
-    P = defaultdict(dict)
-    for f in glob.glob(os.path.join(RAW, "perf_E3_*.csv")):
-        for r in csv.DictReader(open(f)):
-            try:
-                P[r["config"]][r["event"]] = float(r["count"])
-            except ValueError:
-                pass
+    P = load_perf("E3")
     if P:
         rows = []
         for cfg in ["none_T1", "shared_T1", "none_T8", "private_T8", "shared_T8", "twophase_T8"]:
@@ -312,14 +339,14 @@ def fig_e4():
     rows = []
     for i, s in enumerate(["cyclic", "dynamic"]):
         pts = [(c, med(R, f"{s}_c{c}"), R[f"{s}_c{c}"][0]) for c in chunks if f"{s}_c{c}" in R]
-        ax[0].plot([p[0] for p in pts], [int(p[2]["memo_hits"]) / int(p[2]["N"]) for p in pts], marker="o", color=C[i + 1], label=s)
+        ax[0].plot([p[0] for p in pts], [int(p[2]["memo_lookups"]) / int(p[2]["N"]) for p in pts], marker="o", color=C[i + 1], label=s)
         ax[1].errorbar([p[0] for p in pts], [p[1][0] for p in pts], yerr=[p[1][1] for p in pts], marker="o", color=C[i + 1], label=s)
         for p in pts:
             rows.append((s, p[0], f3(p[1][0]), f3(p[1][1]), f"{int(p[2]['memo_hits']) / int(p[2]['N']):.4f}",
                          f"{int(p[2]['memo_lookups']) / int(p[2]['N']):.3f}", f3(float(p[2]["imbalance"]))))
     if "block" in R:
         b = R["block"][0]
-        ax[0].axhline(int(b["memo_hits"]) / int(b["N"]), color=C[0], ls="--", label="block")
+        ax[0].axhline(int(b["memo_lookups"]) / int(b["N"]), color=C[0], ls="--", label="block")
         ax[1].axhline(med(R, "block")[0], color=C[0], ls="--", label="block")
         rows.insert(0, ("block", "-", f3(med(R, "block")[0]), f3(med(R, "block")[1]), f"{int(b['memo_hits']) / int(b['N']):.4f}",
                         f"{int(b['memo_lookups']) / int(b['N']):.3f}", f3(float(b["imbalance"]))))
@@ -327,7 +354,7 @@ def fig_e4():
         a.set_xscale("log")
         a.set_xlabel("chunk size (numbers)")
         a.legend(fontsize=7)
-    ax[0].set(ylabel="memo hits per number", title="E4: T3 shared, 8 threads, hit rate")
+    ax[0].set(ylabel="table probes per number", title="E4: T3 shared, 8 threads, probes until hit")
     ax[1].set(ylabel="time (s)", title="E4: time (N = 5e8, M = 1e8)")
     save(fig, "fig08_e4_interaction.png")
     table("E4：分配方式 × 共享表（T3，8 執行緒，N = 5e8，M = 1e8）", ["sched", "chunk", "time (s)", "std", "hits per number", "lookups per number", "imbalance"], rows)
@@ -433,12 +460,56 @@ def fig_e5():
     table("E5：hybrid（16 顆 CPU、2 台；ranks × threads，N = 1e9，M = 1e8）", ["memo", "ranks x threads", "time (s)", "std", "setup (s)", "comm (s)", "imbalance"], rows)
 
 
+# ---------------- E8：最佳組合（N = 1e9，M = 1e8）----------------
+def fig_e8():
+    E1, E5, E8 = load("E1"), load("E5"), load("E8")
+    if not E8:
+        return
+    items = [  # (資料, config, 標籤, 核心數)
+        (E8, "serial_s2", "S2 serial", 1), (E8, "serial_s3_k16", "S3 serial (k=16)", 1),
+        (E8, "T3_T8_merge_ctz", "T3 shared, 8 threads (merge+ctz)", 8), (E8, "T3_T8_merge", "T3 shared, 8 threads (merge)", 8),
+        (E8, "T3_T8_ktable16", "T3 shared + k-table (k=16), 8 threads", 8),
+        (E5, "memo_none_P16", "M1, 16 ranks, no memo", 16), (E5, "memo_local_P16", "M1, 16 ranks, local memo", 16),
+        (E8, "hybrid_2x8", "hybrid 2x8, local memo", 16), (E8, "hybrid_2x8_k12", "hybrid 2x8 + k-table (k=12)", 16),
+        (E8, "hybrid_2x8_k16", "hybrid 2x8 + k-table (k=16)", 16)]
+    items = [(R, k, l, c) for R, k, l, c in items if k in R]
+    base = med(E8, "serial_s2")[0] if "serial_s2" in E8 else None
+    fig, ax = plt.subplots(figsize=(7, 3.4))
+    y = np.arange(len(items))
+    t = [med(R, k)[0] for R, k, _, _ in items]
+    ax.barh(y, t, color=[C[0] if c == 1 else C[1] if c == 8 else C[2] for *_, c in items])
+    for i, v in enumerate(t):
+        ax.text(v, i, f" {v:.2f}", va="center", fontsize=7)
+    ax.set_yticks(y, [l for _, _, l, _ in items], fontsize=7)
+    ax.invert_yaxis()
+    ax.set_xscale("log")
+    ax.set(xlabel="time (s, log scale)", title="E8: best combinations, N = 1e9, M = 1e8")
+    save(fig, "fig15_e8_best.png")
+    table("E8：最佳組合（N = 1e9，M = 1e8）", ["config", "cores", "time (s)", "std", "speedup vs S2"],
+          [(l, c, f3(med(R, k)[0]), f3(med(R, k)[1]), f"{base / med(R, k)[0]:.1f}" if base else "-") for R, k, l, c in items])
+
+
 # ---------------- E6／E7：GPU ----------------
 def fig_gpu():
     W = list(csv.DictReader(open(os.path.join(RAW, "E6_warp_model.csv")))) if os.path.exists(os.path.join(RAW, "E6_warp_model.csv")) else []
     if W:
-        table("E6：C1 的理論 SIMT 效率（tools/warp_efficiency.py，N = 1e9，32 個連續起點一個 warp）",
-              ["kernel loop", "efficiency", "p5", "median", "p95"], [(w["label"], w["efficiency"][:5], w["p5"][:5], w["p50"][:5], w["p95"][:5]) for w in W])
+        c1 = next((float(w["issued_per_number"]) for w in W if w["label"] == "C1" and w.get("issued_per_number")), None)
+        table("E6：grid-stride 迴圈的理論 SIMT 效率（tools/warp_efficiency.py，N = 1e9，32 個連續起點一個 warp）",
+              ["kernel loop", "efficiency", "p5", "median", "p95", "useful iters / number", "issued iters / number", "predicted speedup vs C1"],
+              [(w["label"], w["efficiency"][:5], w["p5"][:5], w["p50"][:5], w["p95"][:5], w.get("useful_per_number", "-"),
+                w.get("issued_per_number", "-"), f"{c1 / float(w['issued_per_number']):.2f}" if c1 and w.get("issued_per_number") else "-") for w in W])
+        W = [w for w in W if w.get("issued_per_number")]
+        fig, ax = plt.subplots(1, 2, figsize=(10, 3.2))
+        x = np.arange(len(W))
+        ax[0].bar(x - 0.2, [float(w["useful_per_number"]) for w in W], 0.4, color=C[2], label="useful (lane does real work)")
+        ax[0].bar(x + 0.2, [float(w["issued_per_number"]) for w in W], 0.4, color=C[1], label="issued (incl. idle lanes)")
+        ax[0].set_xticks(x, [w["label"] for w in W], fontsize=7)
+        ax[0].set(ylabel="loop iterations per number", title="E6 model: work per number, N = 1e9")
+        ax[0].legend(fontsize=7)
+        ax[1].bar(x, [float(w["efficiency"]) for w in W], color=C[0])
+        ax[1].set_xticks(x, [w["label"] for w in W], fontsize=7)
+        ax[1].set(ylim=(0, 1), ylabel="SIMT efficiency (useful / issued)", title="E6 model: SIMT efficiency")
+        save(fig, "fig14_e6_model.png")
     R6, R7 = load("E6"), load("E7")
     if R6:
         Bs = [64, 128, 256, 512, 1024]
@@ -464,7 +535,7 @@ def fig_gpu():
 
 if __name__ == "__main__":
     fig_steps()
-    for f in (fig_e1, fig_e2, fig_e3, fig_e4, fig_e5, fig_gpu):
+    for f in (fig_e1, fig_e2, fig_e3, fig_e4, fig_e5, fig_e8, fig_gpu):
         try:
             f()
         except Exception as e:   # 某一組資料不完整時，其他圖照樣畫

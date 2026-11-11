@@ -14,7 +14,6 @@ ROOT=${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
 cd "$ROOT"
 mkdir -p results/raw results/logs
 PART=${1:-all}
-[ "$PART" = biglittle ] && PART=biglittle_${SLURM_JOB_PARTITION:-x}
 REPS=${REPS:-5}
 HEADER=$(sed -n 's/^#define CZ_CSV_HEADER "\(.*\)"/\1/p' common/collatz_common.h)
 source scripts/mpi_env.sh
@@ -45,7 +44,7 @@ perfstat() {
     local exp=$1 cfg=$2; shift 2
     local out=results/raw/perf_${exp}_$PART.csv
     [ -f "$out" ] || echo "exp,config,event,count" > "$out"
-    perf stat -x, -e cycles,instructions,cache-references,cache-misses,L1-dcache-load-misses \
+    perf stat -x, -e "${PERF_EVENTS:-cycles,instructions,cache-references,cache-misses,L1-dcache-load-misses}" \
         -o "results/logs/perf_$PART.tmp" "$@" -q >/dev/null 2>>"results/logs/${exp}_$PART.err"
     grep -v '^#' "results/logs/perf_$PART.tmp" | awk -F, -v e="$exp" -v c="$cfg" 'NF>3 && $1!="" {print e","c","$3","$1}' >> "$out"
 }

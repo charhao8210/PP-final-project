@@ -1,0 +1,9 @@
+impl,variant,N,M,threads,ranks,sched,chunk,id,numbers,steps,compute_s,memo_lookups,memo_hits
+pthread,none+merge+ctz,100000000,0,4,1,block,-1,0,24999999,4119835079,2.513475,0,0
+pthread,none+merge+ctz,100000000,0,4,1,block,-1,1,25000000,4480696899,2.626655,0,0
+pthread,none+merge+ctz,100000000,0,4,1,block,-1,2,25000000,4617104381,2.661875,0,0
+pthread,none+merge+ctz,100000000,0,4,1,block,-1,3,25000000,4705857117,2.709177,0,0
+pthread,none+merge+ctz,100000000,0,4,1,dynamic,4096,0,25129215,4498529721,2.646435,0,0
+pthread,none+merge+ctz,100000000,0,4,1,dynamic,4096,1,25067520,4497358706,2.646650,0,0
+pthread,none+merge+ctz,100000000,0,4,1,dynamic,4096,2,24920064,4467423772,2.646766,0,0
+pthread,none+merge+ctz,100000000,0,4,1,dynamic,4096,3,24883200,4460181277,2.646729,0,0

@@ -349,8 +349,11 @@ static inline void cz_acc_merge(cz_acc *into, const cz_acc *from)
     }
 }
 
-/* 處理 [lo, hi)。count=0 時只建表、不計入答案（MPI／hybrid 的建表階段用） */
-static inline void cz_range(const cz_ctx *c, uint64_t lo, uint64_t hi, cz_acc *out, int count)
+/* 處理 [lo, hi)。count=0 時只建表、不計入答案（MPI／hybrid 的建表階段用）
+ * noinline：讓 block／cyclic／dynamic、serial、MPI 全部執行「同一份」熱迴圈機器碼。
+ * 若讓編譯器在每個呼叫點各展開一份，cyclic 那一份約 1/4 的執行會慢 1.23 倍（同一個執行檔、
+ * 關掉 ASLR 也一樣），比較分配方式時會混進與演算法無關的差異（見報告 §5.8）。 */
+__attribute__((noinline)) static void cz_range(const cz_ctx *c, uint64_t lo, uint64_t hi, cz_acc *out, int count)
 {
     cz_acc a = *out;   /* 在區域變數上累加，結束時再寫回（理由同 cz_steps） */
     for (uint64_t s = lo; s < hi; s++) {

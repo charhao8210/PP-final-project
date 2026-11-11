@@ -7,23 +7,38 @@
 
 | 部分 | 程式 | 正確性測試 |
 |---|---|---|
-| 循序 S0–S3 | `serial/collatz_serial.c` | 通過（nova-head） |
-| Pthreads T1–T4 | `pthread/collatz_pthread.c` | 通過（nova-head） |
-| MPI M1–M4 | `mpi/collatz_mpi.c` | 通過（nova-head，單機多 process） |
-| CUDA C1–C4 | `cuda/collatz_cuda.cu` | 只做過編譯檢查（nova 沒有 GPU）；**待在 GPU 機器上執行** |
-| 實驗腳本 E1–E8、畫圖 | — | 尚未撰寫 |
-| 報告 | `docs/report.md`（hw2 格式） | — |
+| 循序 S0–S3 | `serial/collatz_serial.c` | 通過 |
+| Pthreads T1–T4 | `pthread/collatz_pthread.c` | 通過 |
+| MPI M1–M4 | `mpi/collatz_mpi.c` | 通過（含跨節點） |
+| CUDA C1–C4 | `cuda/collatz_cuda.cu` | 只做過編譯檢查（nova 沒有 GPU）；**待在 gpu4 上執行**（`docs/GPU_INSTRUCTIONS.md`） |
+| CPU 實驗 E1–E5、E8 | `scripts/exp_E*.sh`、`scripts/run_all.sh` | 完成，全部量測都與標準答案一致 |
+| GPU 實驗 E6、E7 | `scripts/exp_E6.sh`、`exp_E7.sh`、`gpu_run.sh` | E6 理論模型完成；實測待 gpu4 |
+| 報告 | `docs/report.md`（hw2 格式） | 除 GPU 實測與組員資料外已完成 |
+| 工作紀錄 | `docs/WORKLOG.md` | — |
 
 ## 編譯與測試（nova）
 
 ```bash
-module load mpi/openmpi/5.0.10
-make                 # serial、pthread、mpi、tools → bin/
+make                 # serial、pthread、mpi、tools → bin/（MPI 預設用 /opt/nova/openmpi/5.0.10-ucx，跨節點需要 UCX 版）
 make cuda-check CUDA_ARCH=sm_80   # nova 上只檢查 CUDA 能否編譯
 make test            # 正確性測試（約 1 分鐘）；FULL=1 make test 另外跑 N=1e8
 ```
 
-效能量測請在計算節點上做：`srun -p big -N1 -n1 -c8 ...`（`big`／`little` 是獨占節點）。
+效能量測請在計算節點上做，並且**自己綁核**：`sbatch` 的批次腳本看得到整台 8 核，partition 不會限制
+（CPU 0、2、4、6 是大核，1、3、5、7 是小核）。
+
+## 重現實驗（nova）
+
+```bash
+nohup scripts/run_all.sh > results/logs/run_all.log 2>&1 &   # 全部 CPU 實驗，33 個 job，約 2 小時
+scripts/run_all.sh E2 E4                                      # 只跑部分實驗
+/srv/nova/scratch/users/pp26s116/venv/bin/python tools/plot_results.py   # 畫圖 + results/summary.md
+```
+
+- 每個 job 在 10 分鐘內（QOS 上限），結果寫到 `results/raw/<實驗>_<part>.csv`；單獨跑一個 part：
+  `sbatch -p mixed -N1 -n1 -c8 -t 10 scripts/exp_E3.sh memo_shared`（用法寫在每個腳本的開頭）。
+- 每組設定 1 次 warm-up + 5 次量測，報告中位數；每次量測都和標準答案比對。
+- `results/old_build/`：因量測問題作廢的舊資料（見 `docs/WORKLOG.md` §3），畫圖程式不會讀。
 
 ## GPU 機器
 

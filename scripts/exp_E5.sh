@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # E5：MPI（RQ4）—— 需要 2 台節點：sbatch -p mixed -N2 --ntasks-per-node=8 --exclusive -t 10 scripts/exp_E5.sh <part>
-#   strong：M1 block、M2 cyclic（chunk 4096）、M3 master-worker（chunk 1e5，master 也計算）
+#   strong：M1 block、M2 cyclic（chunk 4096）、M3 master-worker（chunk 1e5，master 只負責分配；P = 1 時 master 自己算全部）
 #           × P = 1、2、4、8（1 台，rank 先綁大核）、16（2 台）；N = 2e8，不記憶化
-#   weak：  每個 rank 5e7 個數字（N = P × 5e7），M1 與 M3
+#   weak_block／weak_master：每個 rank 5e7 個數字（N = P × 5e7），M1 與 M3
 #   mw：    M3 的 chunk 掃描（1e3–1e7）× master 是否計算；P = 16，N = 1e9
 #   memo：  三種分散式記憶化 + shared；M1，N = 1e9，M = 1e8；P = 8（1 台）與 16（2 台）
 #   hybrid：16 顆 CPU 的組合 16×1、4×4、2×8；memo = none、shared、local；N = 1e9，M = 1e8
@@ -33,20 +33,18 @@ strong_block|strong_cyclic|strong_master)
     case $1 in
     strong_block)  A="-s block" ;;
     strong_cyclic) A="-s cyclic -c 4096" ;;
-    strong_master) A="-s dynamic -c 100000 --master-works" ;;
+    strong_master) A="-s dynamic -c 100000" ;;   # master 也計算會讓 worker 排隊等它（見 mw_work vs mw_nowork）
     esac
     for P in 1 2 4 8 16; do bench E5 ${1}_P$P run_P $P $X -N 2e8 $A; done
     detail E5 run_P 16 $X -N 2e8 $A
     detail E5 run_P 8 $X -N 2e8 $A ;;
-weak)
-    for P in 1 2 4 8 16; do
-        N=$((P * 50000000))
-        bench E5 weak_block_P$P   run_P $P $X -N $N -s block
-        bench E5 weak_master_P$P  run_P $P $X -N $N -s dynamic -c 100000 --master-works
-    done ;;
+weak_block)
+    for P in 1 2 4 8 16; do bench E5 weak_block_P$P run_P $P $X -N $((P * 50000000)) -s block; done ;;
+weak_master)
+    for P in 1 2 4 8 16; do bench E5 weak_master_P$P run_P $P $X -N $((P * 50000000)) -s dynamic -c 100000; done ;;
 mw_work|mw_nowork)
     W=; [ $1 = mw_work ] && W=--master-works
-    for c in 1000 10000 100000 1000000 10000000; do bench E5 mw_c${c}_${1#mw_} two_node 16 1 $X -N 1e9 -s dynamic -c $c $W; done ;;
+    for c in ${CHUNKS:-1000 10000 100000 1000000 10000000}; do bench E5 mw_c${c}_${1#mw_} two_node 16 1 $X -N 1e9 -s dynamic -c $c $W; done ;;
 memo_P8)
     for v in none local bcast shared; do bench E5 memo_${v}_P8 one_node 8 $X -N 1e9 -M 1e8 -s block --variant $v; done ;;
 memo_P16)
@@ -57,5 +55,5 @@ hybrid)
         bench E5 hybrid_${v}_4x4  two_node 4 4  $X -N 1e9 -M 1e8 -s block --variant $v -T 4
         bench E5 hybrid_${v}_2x8  two_node 2 8  $X -N 1e9 -M 1e8 -s block --variant $v -T 8
     done ;;
-*) echo "usage: $0 strong_block|strong_cyclic|strong_master|weak|mw_work|mw_nowork|memo_P8|memo_P16|hybrid"; exit 1 ;;
+*) echo "usage: $0 strong_block|strong_cyclic|strong_master|weak_block|weak_master|mw_work|mw_nowork|memo_P8|memo_P16|hybrid"; exit 1 ;;
 esac

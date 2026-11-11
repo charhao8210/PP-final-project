@@ -33,15 +33,17 @@ def main():
     eff = useful / issued if issued else 1.0
     per = g.sum(axis=1) / np.maximum(g.max(axis=1) * a.warp, 1)
     q = np.percentile(per, [5, 25, 50, 75, 95])
-    print(f"numbers={w.size} warps={g.shape[0]} efficiency={eff:.4f} "
+    useful_pn = useful / g.size        # 每個數字平均有用的迭代數
+    issued_pn = issued / g.size        # 每個數字平均實際發出的 lane-迭代（含陪跑）：與 C1 的 kernel 時間成正比
+    print(f"numbers={w.size} warps={g.shape[0]} efficiency={eff:.4f} useful/number={useful_pn:.2f} issued/number={issued_pn:.2f} "
           f"per-warp p5/p25/p50/p75/p95 = " + "/".join(f"{x:.3f}" for x in q))
     if a.csv:
         import os
         new = not os.path.exists(a.csv)
         with open(a.csv, "a") as f:
             if new:
-                f.write("label,numbers,warp,efficiency,p5,p25,p50,p75,p95\n")
-            f.write(f"{a.label},{w.size},{a.warp},{eff:.6f}," + ",".join(f"{x:.6f}" for x in q) + "\n")
+                f.write("label,numbers,warp,efficiency,p5,p25,p50,p75,p95,useful_per_number,issued_per_number\n")
+            f.write(f"{a.label},{w.size},{a.warp},{eff:.6f}," + ",".join(f"{x:.6f}" for x in q) + f",{useful_pn:.4f},{issued_pn:.4f}\n")
     return 0
 
 
