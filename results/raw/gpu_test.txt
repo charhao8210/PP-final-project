@@ -1,0 +1,4 @@
+== cuda
+----
+verify: 68 OK, 0 WRONG, 0 N/A
+runs: 68  failures: 0

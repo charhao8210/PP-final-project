@@ -46,13 +46,15 @@ MPI hybrid 只配合 block；CUDA 的 template 組合改成一般參數。功能
 | 9 | M3 的 master 也計算時比不計算慢 2 倍 | master 算完一整塊才回應請求，worker 都在等；strong／weak scaling 改用專職的 master 重跑，兩者的比較另外保留 |
 | 10 | E1：拿掉溢位檢查反而慢 68%、「ctz」比「合併步 + ctz」快 | 用 perf 量分支預測失敗，確認是分支預測造成的（新增 E1 `branch` part） |
 | 11 | E1：有記憶化時加 ctz 反而變慢 | perf 顯示 cache miss 變 2 倍（查表位址不再是連續的，prefetcher 跟不上）（新增 E1 `memoperf` part） |
+| 13 | gpu4 的 QOS：每個 job 最多 5 分鐘、每張 GPU 最多 2 顆 CPU（`-c 4`、`-t 10` 都被拒絕） | 編譯移到 job 外，E6、E7 切成 11 個小 job；`gpu_run.sh` 自動找 CUDA_HOME |
+| 14 | E7 的設定名稱含逗號（`merge,ctz`），CSV 多出一欄 | 資料中的名稱改成 `merge+ctz`（量測值不變），腳本同步修正 |
 | 12 | 一度有兩個 Claude Code 程式同時接著這段對話在跑，互相覆蓋了 `scripts/exp_E8.sh` | 從對話紀錄找回原版、合併兩邊的內容；不完整的 E8 資料移到 `results/old_build/` 後重跑 |
 
 ## 4. 實驗
 
 - CPU（E1–E5、E8）：33 個 Slurm job，`scripts/run_all.sh` 一鍵重跑（約 2 小時）；原始資料 `results/raw/`，圖 `results/plots/`，表格 `results/summary.md`。
   每一筆量測都和標準答案比對，全部正確。作廢的舊資料保留在 `results/old_build/`（不會被畫圖程式讀到）。
-- GPU（E6、E7）：需要在 gpu4 執行，步驟見 `docs/GPU_INSTRUCTIONS.md`。E6 的理論 warp 效率不需要 GPU，已在 nova 上算好。
+- GPU（E6、E7）：在 gpu4（RTX 5090）上執行，步驟見 `docs/GPU_INSTRUCTIONS.md`；68 組正確性測試、265 次量測全部正確。E6 的理論 warp 效率在 nova 上算。
 
 **結果摘要**（詳細分析在報告 §6.4–§6.5）：
 
@@ -63,8 +65,9 @@ MPI hybrid 只配合 block；CUDA 的 template 組合改成一般參數。功能
 | E3 記憶化設計 | 共享表 T3 8 執行緒 1.85 秒，比不記憶化快 4.4 倍、比私有表快 3.1 倍；兩階段 T4 與 T3 相同 |
 | E4 分配 × 共享表 | block 讓共享表失效一半（每個起點查表 2.19 次 vs 1.38 次），比 dynamic 慢 1.6–1.7 倍 |
 | E5 MPI | 16 rank：專職 master 的 master-worker 最快（1.69 秒，block 1.91）；跨節點時 local 表比廣播快；hybrid 2 × 8 + local 最佳 |
-| E6 理論模型 | GPU 直接寫法 64% 的 lane 在工作；記憶化讓效率降到 24% 但工作量少 4.1 倍 |
-| E8 最佳組合 | 2 台 16 核、hybrid + local 表 + k 步查表：N = 10⁹ 只要 0.745 秒，比單核 S2 快 32.8 倍 |
+| E6 GPU 分歧 | 模型：64% 的 lane 在工作；ncu 實測 45%（模型沒有計入同一次迭代裡的分支分歧）。persistent threads（batch ≥ 4）快 1.29 倍；batch = 1 時原子計數器成為瓶頸 |
+| E7 GPU 記憶化 | 記憶化讓 kernel 快 3.8 倍，和模型預測只差 3–7%；`__ldg` 沒有差別；M = 10⁸ 時在 CPU 建表（2 秒）主導總時間，M = 10⁶ 總時間最短（0.059 秒） |
+| E8 最佳組合 | CPU：2 台 16 核、hybrid + local 表 + k 步查表，N = 10⁹ 只要 0.745 秒（比單核 S2 快 32.8 倍）；GPU：0.059 秒（快 414 倍） |
 
 ## 5. 文件
 
@@ -78,7 +81,7 @@ MPI hybrid 只配合 block；CUDA 的 template 組合改成一般參數。功能
 
 ## 6. 需要你做／確認的事
 
-1. **GPU 實驗**：照 `docs/GPU_INSTRUCTIONS.md` 在 gpu4 跑 `scripts/gpu_run.sh`，把產生的壓縮檔拿回 nova 解開，再跑 `tools/plot_results.py`；報告 §6.4.7 和 E8 表的 GPU 部分要用那些數據補上。
+1. ~~GPU 實驗~~：已完成（2026-11-11）。
 2. **報告的 TODO**：§1、§9 的組員姓名與分工；Appendix A「我們做的事」；References 標「TODO 確認」的卷期、DOI。
 3. **確認每個結論你都能解釋**：特別是 E1 的分支預測（§6.4.1 第 2、3 點）、E1 的 prefetcher（第 6 點）、E4 的 block 問題、E5 master 也計算為什麼慢 2 倍。有不懂的地方可以問我。
 4. E1 第 3 點（拿掉溢位檢查反而慢）的「原因」是推測，報告裡已經寫明沒有直接驗證；如果不想放推測，可以只保留量測結果。

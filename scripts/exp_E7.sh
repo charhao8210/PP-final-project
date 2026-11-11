@@ -9,10 +9,10 @@ for v in naive persistent; do
     V="--variant $v"; [ $v = persistent ] && V="$V -c 16"
     for opt in none merge,ctz; do
         [ "$PICK" = all ] || [ "$PICK" = "${v}_${opt/,/}" ] || continue
-        bench E7 ${v}_M0_$opt $X $V --opt $opt
+        bench E7 ${v}_M0_${opt/,/+} $X $V --opt $opt   # 設定名稱不能有逗號（CSV）
         for M in 1e6 1e7 1e8; do
-            bench E7 ${v}_M${M}_$opt     $X $V -M $M --opt $opt
-            bench E7 ${v}_M${M}_${opt}+ldg $X $V -M $M --opt $opt,ldg
+            bench E7 ${v}_M${M}_${opt/,/+}     $X $V -M $M --opt $opt
+            bench E7 ${v}_M${M}_${opt/,/+}+ldg $X $V -M $M --opt $opt,ldg
         done
     done
 done

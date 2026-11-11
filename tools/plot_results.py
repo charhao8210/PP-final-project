@@ -532,6 +532,32 @@ def fig_gpu():
             rows.append((k, f"{m:.3f}", f"{sd:.3f}", f3(stat(R7[k], "setup_s")[0])))
         table("E7：GPU 記憶化與演算法優化（N = 1e9，block 256）", ["config", "kernel (s)", "std", "setup (s)"], rows)
 
+        # 左：kernel 時間 vs 記憶化表大小；右：E6 理論模型預測的加速比 vs 實測（C1 = naive、不記憶化）
+        Ms = ["0", "1e6", "1e7", "1e8"]
+        fig, ax = plt.subplots(1, 2, figsize=(10, 3.4))
+        lines = [("naive", "none", "C1 naive"), ("naive", "merge+ctz", "C1 + merge/ctz (C4)"),
+                 ("persistent", "none", "C2 persistent"), ("persistent", "merge+ctz", "C2 + merge/ctz")]
+        for i, (v, o, l) in enumerate(lines):
+            pts = [(j, stat(R7[f"{v}_M{m}_{o}"], "compute_s")[0]) for j, m in enumerate(Ms) if f"{v}_M{m}_{o}" in R7]
+            ax[0].plot([p[0] for p in pts], [p[1] for p in pts], marker="o", color=C[i], label=l)
+        ax[0].set_xticks(range(len(Ms)), ["no memo", "M = 1e6", "M = 1e7", "M = 1e8"])
+        ax[0].set_yscale("log")
+        ax[0].set(ylabel="kernel time (s, log)", title="E7: GPU kernel time, N = 1e9, block 256")
+        ax[0].legend(fontsize=7)
+        if W and "naive_M0_none" in R7:
+            base = stat(R7["naive_M0_none"], "compute_s")[0]
+            pairs = [("C4", "naive_M0_merge+ctz"), ("C3_M1e6", "naive_M1e6_none"), ("C3_M1e7", "naive_M1e7_none"),
+                     ("C3_M1e8", "naive_M1e8_none"), ("C3+C4_M1e8", "naive_M1e8_merge+ctz")]
+            wm = {w["label"]: float(w["issued_per_number"]) for w in W}
+            pairs = [(l, k) for l, k in pairs if k in R7 and l in wm and "C1" in wm]
+            x = np.arange(len(pairs))
+            ax[1].bar(x - 0.2, [wm["C1"] / wm[l] for l, _ in pairs], 0.4, color=C[4], label="model (issued iterations)")
+            ax[1].bar(x + 0.2, [base / stat(R7[k], "compute_s")[0] for _, k in pairs], 0.4, color=C[2], label="measured (kernel time)")
+            ax[1].set_xticks(x, [l for l, _ in pairs], fontsize=7)
+            ax[1].set(ylabel="speedup vs C1", title="E6 model vs E7 measurement (naive kernel)")
+            ax[1].legend(fontsize=7)
+        save(fig, "fig16_e7_gpu.png")
+
 
 if __name__ == "__main__":
     fig_steps()

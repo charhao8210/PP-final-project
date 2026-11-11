@@ -212,3 +212,46 @@
 | C3_M1e7 | 0.350 | 0.198 | 0.367 | 0.589 | 41.7741 | 119.3154 | 2.65 |
 | C3_M1e8 | 0.238 | 0.129 | 0.265 | 1.000 | 18.4469 | 77.3053 | 4.09 |
 | C3+C4_M1e8 | 0.244 | 0.140 | 0.271 | 1.000 | 10.1735 | 41.6720 | 7.59 |
+
+### E6：kernel 時間（s，N = 1e9），block = 64 / 128 / 256 / 512 / 1024
+
+| kernel | time |
+|---|---|
+| C1 naive | 0.259 / 0.250 / 0.244 / 0.230 / 0.224 |
+| C2 persistent, batch 1 | 0.358 / 0.358 / 0.359 / 0.359 / 0.359 |
+| C2 persistent, batch 4 | 0.191 / 0.191 / 0.191 / 0.191 / 0.205 |
+| C2 persistent, batch 16 | 0.189 / 0.189 / 0.189 / 0.189 / 0.201 |
+| C2 persistent, batch 64 | 0.190 / 0.191 / 0.191 / 0.191 / 0.202 |
+
+### E7：GPU 記憶化與演算法優化（N = 1e9，block 256）
+
+| config | kernel (s) | std | setup (s) |
+|---|---|---|---|
+| naive_M0_merge+ctz | 0.174 | 0.000 | 0.000 |
+| naive_M0_none | 0.244 | 0.000 | 0.000 |
+| naive_M1e6_merge+ctz | 0.090 | 0.000 | 0.010 |
+| naive_M1e6_merge+ctz+ldg | 0.089 | 0.000 | 0.011 |
+| naive_M1e6_none | 0.121 | 0.000 | 0.011 |
+| naive_M1e6_none+ldg | 0.121 | 0.000 | 0.011 |
+| naive_M1e7_merge+ctz | 0.072 | 0.000 | 0.109 |
+| naive_M1e7_merge+ctz+ldg | 0.072 | 0.000 | 0.105 |
+| naive_M1e7_none | 0.096 | 0.000 | 0.116 |
+| naive_M1e7_none+ldg | 0.097 | 0.000 | 0.110 |
+| naive_M1e8_merge+ctz | 0.048 | 0.000 | 1.872 |
+| naive_M1e8_merge+ctz+ldg | 0.048 | 0.000 | 1.850 |
+| naive_M1e8_none | 0.064 | 0.000 | 1.398 |
+| naive_M1e8_none+ldg | 0.064 | 0.000 | 1.411 |
+| persistent_M0_merge+ctz | 0.120 | 0.000 | 0.000 |
+| persistent_M0_none | 0.189 | 0.000 | 0.001 |
+| persistent_M1e6_merge+ctz | 0.049 | 0.000 | 0.010 |
+| persistent_M1e6_merge+ctz+ldg | 0.049 | 0.000 | 0.009 |
+| persistent_M1e6_none | 0.072 | 0.000 | 0.013 |
+| persistent_M1e6_none+ldg | 0.072 | 0.000 | 0.011 |
+| persistent_M1e7_merge+ctz | 0.037 | 0.000 | 0.101 |
+| persistent_M1e7_merge+ctz+ldg | 0.037 | 0.000 | 0.105 |
+| persistent_M1e7_none | 0.051 | 0.000 | 0.119 |
+| persistent_M1e7_none+ldg | 0.051 | 0.000 | 0.118 |
+| persistent_M1e8_merge+ctz | 0.031 | 0.000 | 2.007 |
+| persistent_M1e8_merge+ctz+ldg | 0.031 | 0.000 | 2.042 |
+| persistent_M1e8_none | 0.032 | 0.000 | 1.496 |
+| persistent_M1e8_none+ldg | 0.032 | 0.000 | 1.510 |

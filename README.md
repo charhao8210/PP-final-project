@@ -10,10 +10,10 @@
 | 循序 S0–S3 | `serial/collatz_serial.c` | 通過 |
 | Pthreads T1–T4 | `pthread/collatz_pthread.c` | 通過 |
 | MPI M1–M4 | `mpi/collatz_mpi.c` | 通過（含跨節點） |
-| CUDA C1–C4 | `cuda/collatz_cuda.cu` | 只做過編譯檢查（nova 沒有 GPU）；**待在 gpu4 上執行**（`docs/GPU_INSTRUCTIONS.md`） |
+| CUDA C1–C4 | `cuda/collatz_cuda.cu` | 通過（gpu4，RTX 5090；nova 上只能檢查編譯） |
 | CPU 實驗 E1–E5、E8 | `scripts/exp_E*.sh`、`scripts/run_all.sh` | 完成，全部量測都與標準答案一致 |
-| GPU 實驗 E6、E7 | `scripts/exp_E6.sh`、`exp_E7.sh`、`gpu_run.sh` | E6 理論模型完成；實測待 gpu4 |
-| 報告 | `docs/report.md`（hw2 格式） | 除 GPU 實測與組員資料外已完成 |
+| GPU 實驗 E6、E7 | `scripts/exp_E6.sh`、`exp_E7.sh`、`gpu_run.sh` | 完成（gpu4，步驟見 `docs/GPU_INSTRUCTIONS.md`） |
+| 報告 | `docs/report.md`（hw2 格式） | 除組員資料與參考文獻確認外已完成 |
 | 工作紀錄 | `docs/WORKLOG.md` | — |
 
 ## 編譯與測試（nova）
@@ -43,9 +43,9 @@ scripts/run_all.sh E2 E4                                      # 只跑部分實�
 ## GPU 機器
 
 ```bash
-scripts/gpu_run.sh          # 環境資訊 + 編譯 + CUDA 正確性測試 → results/gpu_<host>_<時間>.tar.gz
+scripts/gpu_run.sh build    # 編譯；之後 test、e6_B<block>、e7_<組>、ncu 各用一個 srun（gpu4 每個 job 5 分鐘，見 docs/GPU_INSTRUCTIONS.md）
 ```
-nvcc < 11.6 時加 `CUDA_ARCH=sm_XX`；CUDA 不在 `/usr/local/cuda` 時加 `CUDA_HOME=...`。
+預設 `CUDA_ARCH=sm_120`（RTX 5090）；其他 GPU 加 `CUDA_ARCH=sm_XX`。CUDA_HOME 會從 `nvcc` 的位置自動判斷。
 
 ## 命令列
 

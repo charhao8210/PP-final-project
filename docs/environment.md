@@ -1,6 +1,6 @@
 # 實驗環境
 
-> 偵測日期：2026-11-10。GPU 平台另外記錄於最後一節（待補）。
+> 偵測日期：2026-11-10（CPU）、2026-11-11（GPU）。
 
 ## 1. CPU 叢集：nova（課程伺服器）
 
@@ -40,7 +40,11 @@ nova 叢集沒有 NVIDIA GPU。CUDA 在另一台機器上以 `scripts/gpu_run.sh
 
 | 項目 | 內容 |
 |---|---|
-| GPU 型號 | （待補） |
-| Driver／CUDA | （待補） |
-| Host CPU | （待補） |
-| OS | （待補） |
+| GPU 型號 | NVIDIA GeForce RTX 5090（Blackwell，sm_120），170 個 SM，32 GB，max SM clock 3105 MHz |
+| Driver／CUDA | driver 595.91.07（CUDA 13.2）；nvcc 13.3（`module load cuda`），編譯用 `-arch=sm_120` |
+| Host CPU | AMD EPYC 9654 96-Core |
+| OS | Ubuntu 26.04.1 LTS，kernel 7.0.0；gcc 15.2 |
+| Profiler | Nsight Compute（`ncu`，有權限，可量 warp 執行效率） |
+| Slurm（QOS `pp26s`） | 每個 job 最多 **5 分鐘**、同時最多 2 個 job、每張 GPU 最多 **2 顆 CPU**；`--gres=gpu:nvidia:1` |
+
+完整的 `nvidia-smi`、`lscpu` 輸出在 `results/raw/gpu_environment.txt`。
