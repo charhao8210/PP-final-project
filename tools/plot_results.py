@@ -508,7 +508,7 @@ def fig_gpu():
         ax[0].legend(fontsize=7)
         ax[1].bar(x, [float(w["efficiency"]) for w in W], color=C[0])
         ax[1].set_xticks(x, [w["label"] for w in W], fontsize=7)
-        ax[1].set(ylim=(0, 1), ylabel="SIMT efficiency (useful / issued)", title="E6 model: SIMT efficiency")
+        ax[1].set(ylim=(0, 1), ylabel="share of threads doing work", title="E6 model: share of busy threads")
         save(fig, "fig14_e6_model.png")
     R6, R7 = load("E6"), load("E7")
     if R6:
