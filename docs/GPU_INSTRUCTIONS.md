@@ -26,29 +26,31 @@ mkdir -p ~/collatz && tar xzf ~/collatz_gpu.tar.gz -C ~/collatz && cd ~/collatz
 module load cuda          # cuda／rocm／nvhpc 互斥，只載入 cuda
 ```
 
-## 4. 在 GPU 上執行（約 10–15 分鐘）
+## 4. 在 GPU 上執行（約 20–30 分鐘）
+
+gpu4 的限制：每個 job 最多 **5 分鐘**、每張 GPU 最多 **2 顆 CPU**、同時最多 2 個 job。
+所以先在 shell 裡編譯，再把實驗切成 11 段、一段一段送：
 
 ```bash
-srun --gres=gpu:nvidia:1 -c 2 -t 30 scripts/gpu_run.sh
+scripts/gpu_run.sh build      # 編譯（不需要 srun）；看到 build OK 再繼續
+nohup bash -c 'for p in test e6_B64 e6_B128 e6_B256 e6_B512 e6_B1024 e7_naive_none e7_naive_mergectz e7_persistent_none e7_persistent_mergectz ncu; do
+  echo "=== $p $(date +%T)"
+  srun --gres=gpu:nvidia:1 -c 2 -t 5 scripts/gpu_run.sh $p || { echo "=== $p FAILED"; break; }
+done; echo "=== ALL DONE"' > gpu_all.log 2>&1 &
+tail -f gpu_all.log           # 看進度；Ctrl+C 只會停止「看」，不會停止實驗
 ```
 
-- 腳本會依序：記錄環境 → 編譯 → **正確性測試**（沒有全部通過就停止，不會拿錯的版本量時間）→ E6 → E7 → ncu → 打包。
-- 如果 `-t 30` 超過 gpu4 的時間限制，改成分段跑：
-  ```bash
-  srun --gres=gpu:nvidia:1 -c 2 -t 10 scripts/gpu_run.sh test
-  srun --gres=gpu:nvidia:1 -c 2 -t 10 scripts/gpu_run.sh e6
-  srun --gres=gpu:nvidia:1 -c 2 -t 10 scripts/gpu_run.sh e7
-  srun --gres=gpu:nvidia:1 -c 2 -t 10 scripts/gpu_run.sh ncu
-  ```
+- 第一段 `test` 是**正確性測試**，沒有全部通過就會停止，不會拿錯的版本量時間。
+- 任何一段失敗（例如超過 5 分鐘）也會停止，`gpu_all.log` 最後會寫 `=== <段名> FAILED`。把最後 30 行貼給 Claude。
 - `ncu` 可能因為權限不足而失敗（`ERR_NVGPUCTRPERM`），這不影響其他結果，報告會改用理論模型。
-- 最後一行會印出結果檔名，例如 `results/gpu_gpu4_20261111_103000.tar.gz`。輸入 `exit` 回到 nova。
+- 看到 `=== ALL DONE` 就完成了。每一段都會打包一次結果，**最後一個** `results/gpu_*.tar.gz` 包含全部資料。
 
 ## 5. 把結果帶回 nova
 
 ```bash
 cd ~/final_project
-scp -P 3022 'pp26s116@140.114.87.67:~/collatz/results/gpu_*.tar.gz' results/
-tar xzf results/gpu_*.tar.gz
+f=$(ssh -p 3022 pp26s116@140.114.87.67 'ls -t ~/collatz/results/gpu_*.tar.gz | head -1')   # 最後一個 = 全部資料
+scp -P 3022 "pp26s116@140.114.87.67:$f" results/ && tar xzf "results/$(basename "$f")" && echo "OK: $f"
 ```
 
 完成後跟 Claude 說「GPU 結果帶回來了」，它會畫圖並把 E6、E7 寫進報告。
@@ -57,13 +59,11 @@ tar xzf results/gpu_*.tar.gz
 
 ## （可選）交給 gpu4 上的 Claude 代勞
 
-如果你在 gpu4 的 VS Code 裡也開了 Claude Code，可以把下面這段貼給它（它看不到 nova 的對話紀錄）：
+如果你在 gpu4 上也能用 Claude Code（在 gpu4 的終端機輸入 `claude`），可以把下面這段貼給它（它看不到 nova 的對話紀錄）：
 
 ```
-我是清大 PP2026 的學生（pp26s116），期末專題是 Collatz 最長鏈的平行計算。
-程式碼已經解壓在 ~/collatz（從 nova 用 git archive 打包過來的）。請幫我：
-1. module load cuda，然後在 ~/collatz 執行：srun --gres=gpu:nvidia:1 -c 2 -t 30 scripts/gpu_run.sh
-   （時間限制不夠就分段：test、e6、e7、ncu）
-2. 正確性測試必須全部通過才繼續；有失敗就停下來告訴我錯誤訊息，不要修改程式碼。
-3. 不要修改任何程式或實驗設定，只負責執行。完成後告訴我 results/ 底下產生的 gpu_*.tar.gz 檔名。
+我是清大 PP2026 的學生（pp26s116），期末專題是 Collatz 最長鏈的平行計算。程式碼已經解壓在 ~/collatz。
+請照 ~/collatz/docs/GPU_INSTRUCTIONS.md 的第 4 節執行（先 module load cuda）。
+規則：不要修改任何程式碼或實驗設定，只負責執行；正確性測試沒通過或任何一段失敗就停下來，把 gpu_all.log 最後 30 行給我看。
+完成後告訴我最後一個 results/gpu_*.tar.gz 的完整路徑。
 ```
