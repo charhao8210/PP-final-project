@@ -14,7 +14,7 @@ tags: [PP2026, Final Project]
 | 項目 | 內容 |
 |---|---|
 | 題目 | 不規則負載與共享記憶化下的 Collatz 最長鏈平行計算：Pthreads、MPI 與 CUDA 之比較 |
-| 成員 | 甘宸豪（115062206）、TODO、TODO |
+| 成員 | 甘宸豪（115062206）、TODO、TODO（分工：Pthreads TODO、MPI TODO、CUDA TODO；詳見 §9、`docs/TEAM.md`） |
 | 平台 | CPU：課程 nova cluster；GPU：課程 GPU server（gpu4） |
 | 程式碼 | `serial/`、`pthread/`、`mpi/`、`cuda/`；實驗 `scripts/exp_E*.sh`；畫圖 `tools/plot_results.py` |
 
@@ -820,11 +820,15 @@ NVIDIA 的量測工具 Nsight Compute（ncu）很慢，所以用 N = 10⁷。
 
 ## 9. Contributions of Each Member
 
-| 成員 | 貢獻 |
-|---|---|
-| 甘宸豪 | TODO |
-| TODO | TODO |
-| TODO | TODO |
+三人各認領一種平行工具，循序版與跨工具的實驗依關聯性分配（理由與詳細清單見 `docs/TEAM.md`）。
+
+| 成員 | 負責的程式 | 負責的實驗 | 負責的報告段落 | 其他 |
+|---|---|---|---|---|
+| TODO（Pthreads） | Pthreads T1–T4（`cz_threads.h`、`collatz_pthread.c`）；合併結果與比對標準答案；`cz_range` | E2、E3、E4 | §3、§5.4、§5.5、§5.8、§6.1–6.3、§6.4.2–6.4.4 | 正確性測試（1,506 組）、實驗腳本 |
+| TODO（MPI） | MPI M1–M4（`collatz_mpi.c`） | E5、E8 | §2、§5.6、§6.4.5、§6.4.8、§6.5、§8、§10 | 整合報告與簡報、確認參考文獻 |
+| TODO（CUDA） | CUDA C1–C4（`collatz_cuda.cu`）；循序 S0–S3 與算步數的共用核心；`steps_dump`、`warp_efficiency.py` | E1、E6、E7 | §5.1–5.3、§5.7、§6.4.1、§6.4.6、§6.4.7 | gpu4 上的測試與實驗 |
+
+> TODO：填入姓名，並把每一列改成實際做了什麼（重跑了哪些實驗、改寫了哪些段落）；要和 Appendix A 一致。
 
 ## 10. Conclusion and Future Work
 
@@ -868,6 +872,6 @@ NVIDIA 的量測工具 Nsight Compute（ncu）很慢，所以用 N = 10⁷。
 | 題目 | 依題目檢查可行性；發現題目對 64-bit 溢位的假設是錯的 | 決定題目與研究問題 |
 | 程式 | 寫各版本、測試與實驗腳本；發現並修正編譯器產生不一樣機器碼的問題 | 看過程式碼、要求簡化成自己能解釋的寫法 |
 | 實驗 | 依叢集限制設計實驗、送 Slurm job、畫圖；發現並排除三個量測問題（機器碼不一樣、`sbatch` 不限制 CPU、master 也幫忙算造成的等待），用 perf 找出違反直覺的結果的原因 | 在 gpu4 執行 GPU 實驗 |
-| 報告 | 寫初稿與分析 | TODO：修改、確認每個結論 |
+| 報告 | 寫初稿與分析 | 依 §9 的分工，各自重跑、校對、改寫自己負責的段落（TODO：各自補上實際做的事） |
 
 詳細紀錄見 `docs/WORKLOG.md`。

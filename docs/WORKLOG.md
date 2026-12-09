@@ -78,10 +78,11 @@ MPI hybrid 只配合 block；CUDA 的 template 組合改成一般參數。功能
 | `docs/environment.md` | 平台資訊 |
 | `docs/GPU_INSTRUCTIONS.md` | 在 gpu4 跑 CUDA 實驗的步驟 |
 | `README.md` | 編譯、測試、重現實驗的方法 |
+| `docs/TEAM.md` | 三人分工：每人負責的程式、實驗、報告段落與待辦 |
 
 ## 6. 需要你做／確認的事
 
 1. ~~GPU 實驗~~：已完成（2026-11-11）。
-2. **報告的 TODO**：§1、§9 的組員姓名與分工；Appendix A「我們做的事」；References 標「TODO 確認」的卷期、DOI。
+2. **報告的 TODO**：§1、§9 的組員姓名（分工已寫入 `docs/TEAM.md` 與 §9）；Appendix A「我們做的事」；References 標「TODO 確認」的卷期、DOI。
 3. **確認每個結論你都能解釋**：特別是 E1 的分支預測（§6.4.1 第 2、3 點）、E1 的 prefetcher（第 6 點）、E4 的 block 問題、E5 master 也計算為什麼慢 2 倍。有不懂的地方可以問我。
 4. E1 第 3 點（拿掉溢位檢查反而慢）的「原因」是推測，報告裡已經寫明沒有直接驗證；如果不想放推測，可以只保留量測結果。

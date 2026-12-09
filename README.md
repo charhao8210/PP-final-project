@@ -15,6 +15,7 @@
 | GPU 實驗 E6、E7 | `scripts/exp_E6.sh`、`exp_E7.sh`、`gpu_run.sh` | 完成（gpu4，步驟見 `docs/GPU_INSTRUCTIONS.md`） |
 | 報告 | `docs/report.md`（hw2 格式） | 除組員資料與參考文獻確認外已完成 |
 | 工作紀錄 | `docs/WORKLOG.md` | — |
+| 分工 | `docs/TEAM.md` | A：Pthreads + E2–E4；B：MPI + E5、E8；C：CUDA + E1、E6、E7 |
 
 ## 編譯與測試（nova）
 
