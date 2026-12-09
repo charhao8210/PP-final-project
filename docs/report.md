@@ -825,7 +825,7 @@ NVIDIA 的量測工具 Nsight Compute（ncu）很慢，所以用 N = 10⁷。
 | 成員 | 負責的程式 | 負責的實驗 | 負責的報告段落 | 其他 |
 |---|---|---|---|---|
 | TODO（Pthreads） | Pthreads T1–T4（`cz_threads.h`、`collatz_pthread.c`）；合併結果與比對標準答案；`cz_range` | E2、E3、E4 | §3、§5.4、§5.5、§5.8、§6.1–6.3、§6.4.2–6.4.4 | 正確性測試（1,506 組）、實驗腳本 |
-| TODO（MPI） | MPI M1–M4（`collatz_mpi.c`） | E5、E8 | §2、§5.6、§6.4.5、§6.4.8、§6.5、§8、§10 | 整合報告與簡報、確認參考文獻 |
+| TODO（MPI） | MPI M1–M4（`collatz_mpi.c`） | E5、E8 | §2、§5.6、§6.4.5、§6.4.8、§6.5、§8、§10 | 整合報告與簡報 |
 | TODO（CUDA） | CUDA C1–C4（`collatz_cuda.cu`）；循序 S0–S3 與算步數的共用核心；`steps_dump`、`warp_efficiency.py` | E1、E6、E7 | §5.1–5.3、§5.7、§6.4.1、§6.4.6、§6.4.7 | gpu4 上的測試與實驗 |
 
 > TODO：填入姓名，並把每一列改成實際做了什麼（例如校對、改寫了哪些段落）；要和 Appendix A 一致。

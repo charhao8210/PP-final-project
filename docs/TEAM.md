@@ -18,7 +18,7 @@
 |---|---|---|---|
 | 程式 | `common/cz_threads.h`、`pthread/collatz_pthread.c`；`common/collatz_common.h` 中的合併結果（`cz_acc_*`、`cz_better`）、比對標準答案（`cz_check_expected`）、`cz_range`（noinline） | `mpi/collatz_mpi.c`（自訂型別與 `MPI_Op`、master-worker、三種分散式記憶化、hybrid） | `cuda/collatz_cuda.cu`、`tools/steps_dump.c`、`tools/warp_efficiency.py`；`common/collatz_common.h` 中算步數的部分（`cz_steps`、記憶化、合併步、ctz、k 步查表 `cz_ktable_init`、溢位檢查）、`serial/collatz_serial.c` |
 | 實驗 | E2、E3、E4 | E5、**E8** | E6、E7、**E1** |
-| 報告 | §5.4、§5.5、§5.8；§3 正確性；§6.1–6.3 實驗環境與量測方法；§6.4.2–6.4.4 | §5.6；§2 前言；§6.4.5、§6.4.8；§6.5 綜合討論；§8 相關研究與 References 確認；§10 結論 | §5.1–5.3、§5.7；§6.4.1、§6.4.6、§6.4.7 |
+| 報告 | §5.4、§5.5、§5.8；§3 正確性；§6.1–6.3 實驗環境與量測方法；§6.4.2–6.4.4 | §5.6；§2 前言；§6.4.5、§6.4.8；§6.5 綜合討論；§8 相關研究；§10 結論 | §5.1–5.3、§5.7；§6.4.1、§6.4.6、§6.4.7 |
 | 其他 | 測試（`scripts/test.sh`、`tests/expected.csv`、`tools/verify.py`、`tools/gen_expected.py`）；`scripts/lib.sh`、`scripts/run_all.sh` | 整合 §1、§9、Appendix A 與簡報；簡報開場與結尾 | gpu4 上的測試與實驗（`scripts/gpu_run.sh`、`docs/GPU_INSTRUCTIONS.md`） |
 | §7 Challenges | 1 不加鎖的共用表、2 同步數取小的 n、4 編譯器機器碼、5 大小核、6 中 `sbatch` 不限制 CPU | 6 中 UCX 版 Open MPI、8 master 也幫忙算 | 3 64-bit 溢位、7 用 perf 確認違反直覺的結果 |
 | 畫圖（`tools/plot_results.py`） | fig03–fig08 | fig09–fig12、fig15 | fig01、fig02、fig13、fig14、fig16 |
