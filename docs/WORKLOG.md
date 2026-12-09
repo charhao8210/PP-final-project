@@ -78,7 +78,7 @@ MPI hybrid 只配合 block；CUDA 的 template 組合改成一般參數。功能
 | `docs/environment.md` | 平台資訊 |
 | `docs/GPU_INSTRUCTIONS.md` | 在 gpu4 跑 CUDA 實驗的步驟 |
 | `README.md` | 編譯、測試、重現實驗的方法 |
-| `docs/TEAM.md` | 三人分工：每人負責的程式、實驗、報告段落與待辦 |
+| `docs/TEAM.md` | 三人分工：每人負責的程式、實驗、報告段落 |
 
 ## 6. 需要你做／確認的事
 
