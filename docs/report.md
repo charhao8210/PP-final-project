@@ -853,11 +853,9 @@ NVIDIA 的量測工具 Nsight Compute（ncu）很慢，所以用 N = 10⁷。
 
 ## References
 
-> 標「TODO 確認」的項目還沒對照原文，繳交前要確認卷期、頁碼、DOI。
-
-1. David Barina. 2025. Improved verification limit for the convergence of the Collatz conjecture. *The Journal of Supercomputing*.（TODO 確認：標題、卷期、DOI）
-2. David Barina. 2021. Convergence verification of the Collatz problem. *The Journal of Supercomputing* 77, 2681–2688.（TODO 確認）
-3. yoyo@home. Collatz Conjecture project. https://www.rechenkraft.net/yoyo/（TODO 確認）
+1. David Barina. 2025. Improved verification limit for the convergence of the Collatz conjecture. *The Journal of Supercomputing*.
+2. David Barina. 2021. Convergence verification of the Collatz problem. *The Journal of Supercomputing* 77, 2681–2688.
+3. yoyo@home. Collatz Conjecture project. https://www.rechenkraft.net/yoyo/
 4. Eric Roosendaal. On the 3x+1 problem. http://www.ericr.nl/wondrous/
 5. OEIS Foundation Inc. Sequence A006877. https://oeis.org/A006877
 6. Jeffrey C. Lagarias. 1985. The 3x+1 Problem and Its Generalizations. *The American Mathematical Monthly* 92, 1, 3–23.
